@@ -1,0 +1,13 @@
+[project]
+name = "evalgate"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "deepeval>=4.3.7",
+    "pre-commit>=4.7.0",
+    "pyproject>=1!0.2.1",
+    "pytest>=9.2.0",
+    "typer>=0.29.3",
+]
