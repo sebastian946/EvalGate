@@ -1,0 +1,10 @@
+.env
+.venv
+__pycache__/
+.deepeval/
+.pytest_cache/
+.ruff_cache/
+dist/
+# Output of evalgate runs from the project root
+/datasets/
+/evalgate_files/
