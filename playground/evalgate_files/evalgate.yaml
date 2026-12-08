@@ -1,0 +1,10 @@
+app:
+  endpoint: http://localhost:8000
+thresholds:
+  faithfulness: 0.8
+  answer_relevance: 0.7
+tests:
+  - input: ¿Cuántos días tengo para devolver un producto?
+    expected_output: Tienes 30 días después de la compra para devolverlo.
+  - input: ¿La tienda abre los domingos?
+    expected_output: No, los domingos y festivos la tienda está cerrada.

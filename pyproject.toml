@@ -5,9 +5,47 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.18.0",
     "deepeval>=4.3.7",
-    "pre-commit>=4.7.0",
-    "pyproject>=1!0.2.1",
-    "pytest>=9.2.0",
+    "docx2txt>=0.9",
+    "ollama>=0.6.5",
+    "pypdf>=7.3.1",
+    "python-dotenv>=1.2.4",
+    "ruamel-yaml>=0.19.1",
     "typer>=0.29.3",
 ]
+
+[project.scripts]
+evalgate = "evalgate.main:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+# Long lines are allowed for messages and help texts
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Imports go after load_dotenv() on purpose, so DeepEval sees the .env values
+"src/evalgate/main.py" = ["E402"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "pyproject.toml", "uv.lock", ".env.example"]

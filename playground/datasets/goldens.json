@@ -1,0 +1,16 @@
+[
+  {
+    "input": "¿Cuántos días tengo para devolver un producto?",
+    "actual_output": null,
+    "expected_output": "Tienes 30 días después de la compra para devolverlo.",
+    "context": ["Los clientes pueden devolver un producto dentro de los 30 días posteriores a la compra."],
+    "source_file": "docs/politica_devoluciones.md"
+  },
+  {
+    "input": "¿La tienda abre los domingos?",
+    "actual_output": null,
+    "expected_output": "No, los domingos y festivos la tienda está cerrada.",
+    "context": ["Los domingos y festivos la tienda permanece cerrada."],
+    "source_file": "docs/horarios.txt"
+  }
+]
