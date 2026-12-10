@@ -33,7 +33,7 @@ def test_creates_the_folder_and_base_configuration(workdir):
 
     data = read_yaml()
     assert data["app"]["endpoint"] == "http://localhost:8000"
-    assert data["thresholds"] == {"faithfulness": 0.8, "answer_relevance": 0.7}
+    assert data["thresholds"] == {"faithfulness": 0.8, "answer_relevancy": 0.7}
     assert [dict(test) for test in data["tests"]] == GOLDENS
 
 

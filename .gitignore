@@ -8,3 +8,5 @@ dist/
 # Output of evalgate runs from the project root
 /datasets/
 /evalgate_files/
+# Reports from evalgate run --report
+reports/

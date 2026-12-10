@@ -1,13 +1,14 @@
 [project]
 name = "evalgate"
 version = "0.1.0"
-description = "Add your description here"
+description = "Quality gate for LLM apps: generate test sets from documents and fail CI when answer quality drops."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "anthropic>=2.18.0",
     "deepeval>=4.3.7",
     "docx2txt>=0.9",
+    "httpx>=0.29.0",
     "ollama>=0.6.5",
     "pypdf>=7.3.1",
     "python-dotenv>=1.2.4",

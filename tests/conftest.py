@@ -45,6 +45,11 @@ def plain_cli_output(monkeypatch):
     monkeypatch.setattr(typer.rich_utils, "FORCE_TERMINAL", False)
     monkeypatch.setattr(typer.rich_utils, "COLOR_SYSTEM", None)
     monkeypatch.setattr(typer.rich_utils, "MAX_WIDTH", 300)
+    # Rich consoles created by EvalGate itself read these when they are created
+    for name in ("FORCE_COLOR", "TTY_COMPATIBLE", "TTY_INTERACTIVE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("COLUMNS", "200")
 
 
 @pytest.fixture
