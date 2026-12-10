@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.18.0",
     "deepeval>=4.3.7",
     "docx2txt>=0.9",
+    "httpx>=0.29.0",
     "ollama>=0.6.5",
     "pypdf>=7.3.1",
     "python-dotenv>=1.2.4",

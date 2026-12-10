@@ -19,7 +19,7 @@ def create_yaml_file():
         },
         "thresholds": {
             "faithfulness": 0.8,
-            "answer_relevance": 0.7,
+            "answer_relevancy": 0.7,
         },
         "tests": []
     }

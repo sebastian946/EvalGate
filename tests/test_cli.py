@@ -135,3 +135,101 @@ def test_empty_document_is_a_short_error(workdir):
     assert result.exit_code == 1
     assert "no tienen texto" in result.output
     assert not isinstance(result.exception, ValueError)
+
+
+# ---------- evalgate run ----------
+
+RUN_YAML = """
+app:
+  endpoint: http://app.test/ask
+thresholds:
+  answer_relevancy: 0.7
+tests:
+  - input: "¿Puedo devolverlo?"
+  - input: "Is it open on Sundays?"
+"""
+
+
+@pytest.fixture
+def run_setup(workdir, monkeypatch):
+    """A config file, a fake judge, a fake app and a fake metric that returns scripted scores."""
+    from evalgate.controller import metrics, run_eval
+    from evalgate.controller.app_client import AppResponse
+    from evalgate.controller.metrics import MetricSpec
+
+    config = workdir / "evalgate.yaml"
+    config.write_text(RUN_YAML, encoding="utf-8")
+    scores = []
+
+    class Judge:
+        def generate(self, *a, **k):
+            return "{}", 0.0
+
+        async def a_generate(self, *a, **k):
+            return "{}", 0.0
+
+    class Metric:
+        score = None
+        reason = "because"
+
+        def measure(self, test_case, _show_indicator=True):
+            self.score = scores.pop(0)
+
+    monkeypatch.setattr(cli, "build_model", lambda provider: Judge())
+    monkeypatch.setattr(run_eval, "call_app", lambda app, q, r, b: AppResponse(output="answer"))
+    monkeypatch.setitem(
+        metrics.BUILTIN_METRICS,
+        "answer_relevancy",
+        MetricSpec("answer_relevancy", frozenset(), lambda th, m: Metric()),
+    )
+    return config, scores
+
+
+def test_run_passes_with_exit_code_0(run_setup):
+    config, scores = run_setup
+    scores += [0.9, 0.8]
+    result = run("run", "-c", str(config), "-p", "ollama")
+    assert result.exit_code == 0, result.output
+    assert "answer_relevancy" in result.output
+    assert "PASSED" in result.output
+
+
+def test_run_below_threshold_exits_1(run_setup):
+    config, scores = run_setup
+    scores += [0.2, 0.3]
+    result = run("run", "-c", str(config), "-p", "ollama")
+    assert result.exit_code == 1, result.output
+    assert "FAILED" in result.output
+
+
+def test_run_saves_json_report(run_setup, workdir):
+    config, scores = run_setup
+    scores += [0.9, 0.2]
+    result = run("run", "-c", str(config), "-p", "ollama", "-r", "out/report.json")
+
+    report = json.loads((workdir / "out" / "report.json").read_text(encoding="utf-8"))
+    assert result.exit_code == 1, result.output  # mean 0.55 is under 0.7
+    assert report["metrics"][0]["name"] == "answer_relevancy"
+    assert report["tests"][0]["input"] == "¿Puedo devolverlo?"
+    assert report["tests"][1]["metrics"]["answer_relevancy"]["status"] == "failed"
+
+
+def test_run_messages_in_spanish(run_setup):
+    config, scores = run_setup
+    scores += [0.9, 0.9]
+    result = run("run", "-c", str(config), "-p", "ollama", "-l", "es")
+    assert "APROBADO" in result.output
+    assert "Puntajes" in result.output
+
+
+def test_run_without_config_file(workdir):
+    result = run("run", "-c", str(workdir / "missing.yaml"), "-p", "ollama")
+    assert result.exit_code == 1
+    assert "evalgate generate" in result.output
+
+
+def test_run_without_judge_configuration(workdir):
+    (workdir / "evalgate.yaml").write_text(RUN_YAML, encoding="utf-8")
+    result = run("run", "-c", str(workdir / "evalgate.yaml"), "-p", "anthropic")
+    assert result.exit_code == 1
+    assert "ANTHROPIC_API_KEY" in result.output

@@ -4,6 +4,7 @@ from typing import Annotated
 
 import typer
 from dotenv import find_dotenv, load_dotenv
+from rich.console import Console
 
 # Load .env before importing DeepEval. Searches from the current folder upwards,
 # so it also works when running from a subfolder (e.g. playground/).
@@ -11,7 +12,11 @@ load_dotenv(find_dotenv(usecwd=True))
 
 from .controller.generate_file_yml import put_tests_in_yaml_file
 from .controller.generate_question import generate_question
-from .utils.config import Provider
+from .controller.metrics import BUILTIN_METRICS
+from .controller.report import print_report, save_report
+from .controller.run_config import load_run_config
+from .controller.run_eval import run_evaluation
+from .utils.config import Provider, build_model
 from .utils.errors import EvalGateError
 from .utils.i18n import Language, set_language, t
 
@@ -116,3 +121,93 @@ def get_document(
         raise typer.Exit(code=1) from None
     yaml_path = put_tests_in_yaml_file()
     typer.echo(t("tests_written", path=yaml_path))
+
+
+@app.command("run")
+def run(
+    config: Annotated[
+        Path,
+        typer.Option(
+            "--config",
+            "-c",
+            dir_okay=False,
+            help="YAML file with the app endpoint, thresholds and tests.",
+        )
+    ] = Path("evalgate_files/evalgate.yaml"),
+    provider: Annotated[
+        Provider,
+        typer.Option(
+            "--provider",
+            "-p",
+            envvar="EVALGATE_PROVIDER",
+            case_sensitive=False,
+            help="LLM provider used as the judge that scores the answers.",
+        )
+    ] = Provider.anthropic,
+    language: Annotated[
+        Language,
+        typer.Option(
+            "--language",
+            "-l",
+            envvar="EVALGATE_LANGUAGE",
+            case_sensitive=False,
+            help="Language of the messages: en, es, or auto (English).",
+        )
+    ] = Language.auto,
+    retries: Annotated[
+        int,
+        typer.Option(
+            "--retries",
+            min=0,
+            max=10,
+            help="Retries when the app or the judge fails (timeout, invalid JSON...). "
+                 "After them the test is marked 'errored', not 'failed'.",
+        )
+    ] = 2,
+    report: Annotated[
+        Path | None,
+        typer.Option(
+            "--report",
+            "-r",
+            dir_okay=False,
+            help="Also save the full results as JSON to this file.",
+        )
+    ] = None,
+):
+    """
+    Ask the app every test question, score the answers with DeepEval and compare them with the thresholds.
+
+    Exit code: 0 = every metric passed, 1 = a metric is under its threshold,
+    3 = nothing failed but some results errored or a metric could not run.
+    """
+    set_language(language)
+    console = Console(highlight=False)
+    if not console.is_terminal:
+        # CI logs and pipes default to 80 columns, which cuts metric names in the tables
+        console.width = max(console.width, 160)
+    try:
+        run_config = load_run_config(config, set(BUILTIN_METRICS))
+        judge = build_model(provider)
+    except EvalGateError as error:
+        typer.secho(t("error", error=error), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from None
+
+    metric_count = len(run_config.thresholds) + len(run_config.custom_metrics)
+    typer.echo(t(
+        "run_start",
+        tests=len(run_config.tests),
+        endpoint=run_config.app.endpoint,
+        metrics=metric_count,
+        provider=provider.value,
+    ))
+
+    def progress(index: int, total: int, result) -> None:
+        question = result.test.input.replace("\n", " ")
+        typer.echo(t("run_progress", index=index, total=total, question=question[:80]))
+
+    result = run_evaluation(run_config, judge, retries=retries, on_test_done=progress)
+    print_report(result, console)
+    if report:
+        save_report(result, report)
+        typer.echo(t("report_saved", path=report))
+    raise typer.Exit(code=result.exit_code)
