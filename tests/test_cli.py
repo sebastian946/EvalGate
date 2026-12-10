@@ -224,12 +224,12 @@ def test_run_messages_in_spanish(run_setup):
 
 def test_run_without_config_file(workdir):
     result = run("run", "-c", str(workdir / "missing.yaml"), "-p", "ollama")
-    assert result.exit_code == 1
+    assert result.exit_code == 2
     assert "evalgate generate" in result.output
 
 
 def test_run_without_judge_configuration(workdir):
     (workdir / "evalgate.yaml").write_text(RUN_YAML, encoding="utf-8")
     result = run("run", "-c", str(workdir / "evalgate.yaml"), "-p", "anthropic")
-    assert result.exit_code == 1
+    assert result.exit_code == 2
     assert "ANTHROPIC_API_KEY" in result.output

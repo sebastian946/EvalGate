@@ -178,7 +178,7 @@ def run(
     Ask the app every test question, score the answers with DeepEval and compare them with the thresholds.
 
     Exit code: 0 = every metric passed, 1 = a metric is under its threshold,
-    3 = nothing failed but some results errored or a metric could not run.
+    2 = wrong usage or configuration, 3 = nothing failed but some results errored or a metric could not run.
     """
     set_language(language)
     console = Console(highlight=False)
@@ -189,8 +189,9 @@ def run(
         run_config = load_run_config(config, set(BUILTIN_METRICS))
         judge = build_model(provider)
     except EvalGateError as error:
+        # 2, like Typer's usage errors: a broken setup must not look like a quality failure (1)
         typer.secho(t("error", error=error), fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1) from None
+        raise typer.Exit(code=2) from None
 
     metric_count = len(run_config.thresholds) + len(run_config.custom_metrics)
     typer.echo(t(

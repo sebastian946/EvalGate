@@ -1,7 +1,7 @@
 [project]
 name = "evalgate"
 version = "0.1.0"
-description = "Add your description here"
+description = "Quality gate for LLM apps: generate test sets from documents and fail CI when answer quality drops."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
